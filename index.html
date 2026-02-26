@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Aqua Vertex</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg,#1f2c2e,#0f2027);
+  color: white;
+  text-align: center;
+}
+
+.header {
+  padding: 15px;
+  font-size: 22px;
+  font-weight: bold;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.logout-btn {
+  background:#e74c3c;
+  border:none;
+  padding:8px 12px;
+  border-radius:8px;
+  color:white;
+  cursor:pointer;
+}
+
+.sub {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+#loginForm {
+  background: #ffffff;
+  color: #333;
+  max-width: 360px;
+  margin: 60px auto;
+  padding: 30px;
+  border-radius: 15px;
+}
+
+#loginForm input {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+#loginForm button {
+  width: 100%;
+  padding: 12px;
+  background: #2ecc71;
+  color: white;
+  border: none;
+  border-radius: 8px;
+}
+
+#dashboard { display:none; padding:15px; }
+
+/* Circular Sensors */
+.circle-container {
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+}
+
+.circle {
+  width:120px;
+  height:120px;
+  margin:15px;
+  position:relative;
+}
+
+.circle svg { transform: rotate(-90deg); }
+
+.circle circle {
+  fill:none;
+  stroke-width:10;
+  stroke-linecap:round;
+}
+
+.bg { stroke:#2c3e50; }
+
+.progress {
+  stroke:#2ecc71;
+  stroke-dasharray:314;
+  stroke-dashoffset:314;
+  transition: stroke-dashoffset 0.5s ease;
+}
+
+.circle-text {
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:18px;
+  font-weight:bold;
+}
+
+.circle-label {
+  margin-top:8px;
+  font-size:14px;
+}
+
+/* Mode Switch */
+.mode-switch {
+  margin:20px;
+}
+
+.switch {
+  position:relative;
+  display:inline-block;
+  width:60px;
+  height:30px;
+}
+
+.switch input { display:none; }
+
+.slider {
+  position:absolute;
+  cursor:pointer;
+  top:0; left:0; right:0; bottom:0;
+  background-color:#ccc;
+  transition:.4s;
+  border-radius:30px;
+}
+
+.slider:before {
+  position:absolute;
+  content:"";
+  height:22px;
+  width:22px;
+  left:4px;
+  bottom:4px;
+  background:white;
+  transition:.4s;
+  border-radius:50%;
+}
+
+input:checked + .slider {
+  background-color:#2ecc71;
+}
+
+input:checked + .slider:before {
+  transform:translateX(30px);
+}
+
+/* Relay Cards */
+.relay-container {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top: 50px;
+}
+
+.relay-card {
+  width:160px;
+  background:#34495e;
+  margin:10px;
+  padding:20px;
+  border-radius:15px;
+  transition:0.3s;
+}
+
+.relay-card.active {
+  background:#2ecc71;
+}
+
+.relay-card.locked {
+  background:#555;
+}
+
+.relay-card button {
+  margin-top:10px;
+  padding:8px 12px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.relay-card button:disabled {
+  opacity:0.5;
+  cursor:not-allowed;
+}
+
+.icon {
+  font-size:30px;
+  margin-bottom:5px;
+}
+
+.footer {
+  margin-top:20px;
+  font-size:12px;
+  opacity:0.6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div>💧 Aqua Vertex</div>
+  <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+<div class="sub">Smart Irrigation Platform</div>
+
+<div id="loginForm">
+  <h3>Login</h3>
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="dashboard">
+
+  <!-- MODE -->
+  <div class="mode-switch">
+    🌿 MODE
+    <label class="switch">
+      <input type="checkbox" id="modeToggle" onchange="toggleMode()">
+      <span class="slider"></span>
+    </label>
+    <span id="modeText">Manual</span>
+  </div>
+
+  <!-- SENSORS -->
+  <div class="circle-container">
+
+    <div class="circle">
+      <svg width="120" height="120">
+        <circle class="bg" cx="60" cy="60" r="50"/>
+        <circle class="progress" id="soilCircle" cx="60" cy="60" r="50"/>
+      </svg>
+      <div class="circle-text" id="soilValue">0%</div>
+      <div class="circle-label">🌱 Soil</div>
+    </div>
+
+    <div class="circle">
+      <svg width="120" height="120">
+        <circle class="bg" cx="60" cy="60" r="50"/>
+        <circle class="progress" id="humCircle" cx="60" cy="60" r="50"/>
+      </svg>
+      <div class="circle-text" id="humValue">0%</div>
+      <div class="circle-label">💧 Humidity</div>
+    </div>
+
+    <div class="circle">
+      <svg width="120" height="120">
+        <circle class="bg" cx="60" cy="60" r="50"/>
+        <circle class="progress" id="tempCircle" cx="60" cy="60" r="50"/>
+      </svg>
+      <div class="circle-text" id="tempValue">0°C</div>
+      <div class="circle-label">🌡 Temperature</div>
+    </div>
+
+  </div>
+
+  <!-- RELAYS -->
+  <div class="relay-container">
+
+    <div class="relay-card" id="card1">
+      <div class="icon">🚰</div>
+      Motor Pump
+      <div id="r1">OFF</div>
+      <button id="btn1" onclick="toggleRelay('relay1')">Toggle</button>
+    </div>
+
+    <div class="relay-card" id="card2">
+      <div class="icon">💡</div>
+      Grow Lights
+      <div id="r2">OFF</div>
+      <button onclick="toggleRelay('relay2')">Toggle</button>
+    </div>
+
+    <div class="relay-card" id="card3">
+      <div class="icon">🔄</div>
+      Filtration Pump
+      <div id="r3">OFF</div>
+      <button onclick="toggleRelay('relay3')">Toggle</button>
+    </div>
+
+    <div class="relay-card" id="card4">
+      <div class="icon">🚿</div>
+      Drainage Pump
+      <div id="r4">OFF</div>
+      <button id="btn4" onclick="toggleRelay('relay4')">Toggle</button>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    © 2026 Aqua Vertex
+  </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBkp_VMYLtkw3FUx2E97sufVUxGJeL4l8w",
+  authDomain: "vform-002.firebaseapp.com",
+  databaseURL: "https://vform-002-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "vform-002"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function login(){
+  firebase.auth().signInWithEmailAndPassword(
+    email.value,password.value
+  ).then(()=>{
+    loginForm.style.display="none";
+    dashboard.style.display="block";
+    startListeners();
+  }).catch(e=>alert(e.message));
+}
+
+function logout(){
+  firebase.auth().signOut();
+  location.reload();
+}
+
+function startListeners(){
+
+  db.ref("mode").on("value", snap=>{
+    const mode = snap.val();
+    modeToggle.checked = (mode === "auto");
+    modeText.innerText = mode === "auto" ? "Auto":"Manual";
+
+    const motorBtn = document.getElementById("btn1");
+    const drainBtn = document.getElementById("btn4");
+
+    if(mode === "auto"){
+      motorBtn.disabled = true;
+      drainBtn.disabled = true;
+      document.getElementById("card1").classList.add("locked");
+      document.getElementById("card4").classList.add("locked");
+    }else{
+      motorBtn.disabled = false;
+      drainBtn.disabled = false;
+      document.getElementById("card1").classList.remove("locked");
+      document.getElementById("card4").classList.remove("locked");
+    }
+  });
+
+  db.ref("soil").on("value", s=> updateCircle("soilCircle","soilValue",s.val(),"%"));
+  db.ref("humidity").on("value", s=> updateCircle("humCircle","humValue",s.val(),"%"));
+  db.ref("temperature").on("value", s=> updateCircle("tempCircle","tempValue",s.val(),"°C"));
+
+  ["relay1","relay2","relay3","relay4"].forEach((r,i)=>{
+    db.ref(r).on("value", snap=>{
+      document.getElementById("r"+(i+1)).innerText = snap.val()?"ON":"OFF";
+      document.getElementById("card"+(i+1)).classList.toggle("active",snap.val());
+    });
+  });
+}
+
+function updateCircle(circleId,textId,value,symbol){
+  const circle = document.getElementById(circleId);
+  const offset = 314 - (314 * value / 100);
+  circle.style.strokeDashoffset = offset;
+  document.getElementById(textId).innerText = value + symbol;
+}
+
+function toggleRelay(relay){
+  db.ref(relay).get().then(snap=>{
+    db.ref(relay).set(!snap.val());
+  });
+}
+
+function toggleMode(){
+  const mode = modeToggle.checked ? "auto":"manual";
+  db.ref("mode").set(mode);
+}
+</script>
+
+</body>
+</html>
